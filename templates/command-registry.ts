@@ -182,7 +182,7 @@ export function createRegistry(config: RegistryConfig = {}): CommandRegistry {
     };
     // `{ store: undefined }` in an override is no wish to hide the app's store.
     // Any other key can be cleared that way.
-    merged.store ??= base?.store;
+    if (merged.store === undefined) merged.store = base?.store;
     merged.getState ??= base?.getState ?? (() => undefined);
     // Auto-populate getState from store if not explicitly provided.
     // This lets command handlers use `context.getState()` for typed state

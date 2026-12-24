@@ -68,7 +68,8 @@ describe.each(Object.entries(KITS))('the app store, from the %s', (_name, kit) =
     const { registry, seen } = setup();
     await registry.execute(ID, {}, { source: 'shortcut', store: undefined, getState: undefined });
     await registry.execute(ID, {}, { store: createStore(() => ({ zoom: 9 })) });
-    expect(seen).toEqual([{ zoom: 3 }, { zoom: 9 }]);
+    await registry.execute(ID, {}, { store: null }); // said on purpose: no store
+    expect(seen).toEqual([{ zoom: 3 }, { zoom: 9 }, undefined]);
   });
 
   it('any other key can be cleared for one call', async () => {
