@@ -59,7 +59,6 @@ export function toVercelAiTools(
         return registry.execute(command.id, params, {
           source: 'ai',
           invocation: { surface: 'ai' as const },
-          store: undefined,
         });
       },
     };
@@ -164,7 +163,6 @@ export function createMetaTools(
         return registry.execute(commandId, input, {
           source: 'ai',
           invocation: { surface: 'ai' as const },
-          store: undefined,
         });
       },
     },
@@ -190,6 +188,5 @@ export async function executeAiToolCall(
   return registry.execute(commandId, params, {
     source: 'ai',
     invocation: { surface: 'ai' as const },
-    store: undefined,
   });
 }

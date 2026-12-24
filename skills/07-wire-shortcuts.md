@@ -72,7 +72,7 @@ export function bindShortcuts(
       if (!registry.isAvailable(command.id)) return;
 
       event.preventDefault();
-      registry.execute(command.id, {}, { source: 'shortcut', store: undefined });
+      registry.execute(command.id, {}, { source: 'shortcut' });
     };
   }
 

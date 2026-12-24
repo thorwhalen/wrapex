@@ -108,7 +108,6 @@ export function registerCommandsAsMcpTools(
     server.tool(toolName, description, jsonSchema, async (params) => {
       const result = await registry.execute(command.id, params, {
         source: 'mcp',
-        store: undefined,
       });
 
       return {

@@ -108,7 +108,6 @@ export function registerCommandsAsMcpTools(
       const result = await registry.execute(command.id, params, {
         source: 'mcp',
         invocation: { surface: 'mcp' as const },
-        store: undefined,
       });
 
       return {

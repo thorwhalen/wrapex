@@ -105,6 +105,22 @@ function normalizeResult(raw: CommandExecuteOutput, commandId: string): CommandR
   return { success: true, commandId, data: raw };
 }
 
+/** The entries that have a value: `{ store: undefined }` must not hide the store given elsewhere. */
+function given(context: Partial<CommandContext> = {}): Partial<CommandContext> {
+  return Object.fromEntries(
+    Object.entries(context).filter(([, value]) => value !== undefined),
+  );
+}
+
+/** Whether a store can be read. A Zustand hook such as `useAppStore` is a function with a `getState`. */
+function hasGetState(store: unknown): store is { getState: () => unknown } {
+  return (
+    store != null &&
+    (typeof store === 'object' || typeof store === 'function') &&
+    typeof (store as { getState?: unknown }).getState === 'function'
+  );
+}
+
 /**
  * Safely fires a lifecycle callback, catching any errors so the
  * callback never breaks command execution.
@@ -168,8 +184,8 @@ export function createRegistry(config: RegistryConfig = {}): CommandRegistry {
       getState: () => undefined,
       store: undefined,
       source: 'unknown',
-      ...base,
-      ...overrides,
+      ...given(base),
+      ...given(overrides),
     };
     // Auto-populate getState from store if not explicitly provided.
     // This lets command handlers use `context.getState()` for typed state
@@ -179,9 +195,8 @@ export function createRegistry(config: RegistryConfig = {}): CommandRegistry {
       (typeof merged.getState === 'function' && merged.getState() === undefined)
     ) {
       const storeRef = merged.store;
-      if (storeRef && typeof storeRef === 'object' && 'getState' in storeRef) {
-        const getStateFn = (storeRef as { getState: () => unknown }).getState;
-        merged.getState = getStateFn;
+      if (hasGetState(storeRef)) {
+        merged.getState = () => storeRef.getState();
       }
     }
     // Sync source <-> invocation.surface
