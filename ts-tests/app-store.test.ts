@@ -6,6 +6,7 @@ import { createStore } from 'zustand/vanilla';
 import { z } from 'zod';
 import * as src from '../src/index.js';
 import * as srcAdapters from '../src/adapters/index.js';
+import { createMetaTools } from '../src/adapters/ai-tools-adapter.js';
 import { createRegistry as templateRegistry } from '../templates/command-registry';
 import { createPaletteAdapter as templatePalette } from '../templates/palette-adapter';
 import { executeAiToolCall as templateAiCall, toVercelAiTools as templateAiTools } from '../templates/ai-tools-adapter';
@@ -70,6 +71,25 @@ describe.each(Object.entries(KITS))('the app store, from the %s', (_name, kit) =
     expect(seen).toEqual([{ zoom: 3 }, { zoom: 9 }]);
   });
 
+  it('any other key can be cleared for one call', async () => {
+    const seen: unknown[] = [];
+    const registry = kit.createRegistry({ contextProvider: () => ({ store: hookStore(), user: 'ann' }) });
+    registry.register(
+      src.defineCommand({ id: ID, label: 'Who', category: 'Test', execute: async (_params, context) => void seen.push(context.user) }),
+    );
+    await registry.execute(ID);
+    await registry.execute(ID, {}, { user: undefined });
+    expect(seen).toEqual(['ann', undefined]);
+  });
+
+  it('a provider with nothing to give is fine', async () => {
+    for (const nothing of [null, undefined]) {
+      const registry = kit.createRegistry({ contextProvider: () => nothing as never });
+      registry.register(src.defineCommand({ id: ID, label: 'x', category: 'Test', execute: async (_params, context) => context.getState() }));
+      expect(await registry.execute(ID)).toMatchObject({ success: true });
+    }
+  });
+
   it('the palette, the MCP server and the AI tools all reach it', async () => {
     const { registry, seen } = setup();
     await kit.createPaletteAdapter(registry).getEntries()[0].perform();
@@ -82,6 +102,7 @@ describe.each(Object.entries(KITS))('the app store, from the %s', (_name, kit) =
 
     await kit.toVercelAiTools(registry)[ID.replace(/\./g, '_')].execute({});
     await kit.executeAiToolCall(registry, ID.replace(/\./g, '_'), {});
-    expect(seen).toEqual(Array(4).fill({ zoom: 3 }));
+    await createMetaTools(registry).execute_command.execute({ commandId: ID });
+    expect(seen).toEqual(Array(5).fill({ zoom: 3 }));
   });
 });

@@ -105,13 +105,6 @@ function normalizeResult(raw: CommandExecuteOutput, commandId: string): CommandR
   return { success: true, commandId, data: raw };
 }
 
-/** The entries that have a value: `{ store: undefined }` must not hide the store given elsewhere. */
-function given(context: Partial<CommandContext> = {}): Partial<CommandContext> {
-  return Object.fromEntries(
-    Object.entries(context).filter(([, value]) => value !== undefined),
-  );
-}
-
 /** Whether a store can be read. A Zustand hook such as `useAppStore` is a function with a `getState`. */
 function hasGetState(store: unknown): store is { getState: () => unknown } {
   return (
@@ -179,21 +172,22 @@ export function createRegistry(config: RegistryConfig = {}): CommandRegistry {
   function buildContext(
     overrides?: Partial<CommandContext>,
   ): CommandContext {
-    const base = contextProvider();
+    const base: Partial<CommandContext> | undefined = contextProvider();
     const merged: CommandContext = {
       getState: () => undefined,
       store: undefined,
       source: 'unknown',
-      ...given(base),
-      ...given(overrides),
+      ...base,
+      ...overrides,
     };
+    // `{ store: undefined }` in an override is no wish to hide the app's store.
+    // Any other key can be cleared that way.
+    merged.store ??= base?.store;
+    merged.getState ??= base?.getState ?? (() => undefined);
     // Auto-populate getState from store if not explicitly provided.
     // This lets command handlers use `context.getState()` for typed state
     // access when the caller passes `{ store: someStoreApi }`.
-    if (
-      merged.getState === undefined ||
-      (typeof merged.getState === 'function' && merged.getState() === undefined)
-    ) {
+    if (merged.getState() === undefined) {
       const storeRef = merged.store;
       if (hasGetState(storeRef)) {
         merged.getState = () => storeRef.getState();
