@@ -181,6 +181,15 @@ function normalizeResult(raw: CommandExecuteOutput, commandId: string): CommandR
   return { success: true, commandId, data: raw };
 }
 
+/** Whether a store can be read. A Zustand hook such as `useAppStore` is a function with a `getState`. */
+function hasGetState(store: unknown): store is { getState: () => unknown } {
+  return (
+    store != null &&
+    (typeof store === 'object' || typeof store === 'function') &&
+    typeof (store as { getState?: unknown }).getState === 'function'
+  );
+}
+
 /**
  * Safely fires a lifecycle callback, catching any errors so the
  * callback never breaks command execution.
@@ -214,7 +223,7 @@ export function createRegistry(config: RegistryConfig = {}): CommandRegistry {
   function buildContext(
     overrides?: Partial<CommandContext>,
   ): CommandContext {
-    const base = contextProvider();
+    const base: Partial<CommandContext> | undefined = contextProvider();
     const merged: CommandContext = {
       getState: () => undefined,
       store: undefined,
@@ -222,17 +231,17 @@ export function createRegistry(config: RegistryConfig = {}): CommandRegistry {
       ...base,
       ...overrides,
     };
+    // `{ store: undefined }` in an override is no wish to hide the app's store.
+    // Any other key can be cleared that way.
+    if (merged.store === undefined) merged.store = base?.store;
+    merged.getState ??= base?.getState ?? (() => undefined);
     // Auto-populate getState from store if not explicitly provided.
     // This lets command handlers use `context.getState()` for typed state
     // access when the caller passes `{ store: someStoreApi }`.
-    if (
-      merged.getState === undefined ||
-      (typeof merged.getState === 'function' && merged.getState() === undefined)
-    ) {
+    if (merged.getState() === undefined) {
       const storeRef = merged.store;
-      if (storeRef && typeof storeRef === 'object' && 'getState' in storeRef) {
-        const getStateFn = (storeRef as { getState: () => unknown }).getState;
-        merged.getState = getStateFn;
+      if (hasGetState(storeRef)) {
+        merged.getState = () => storeRef.getState();
       }
     }
     // Sync source <-> invocation.surface

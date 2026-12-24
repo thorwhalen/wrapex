@@ -58,7 +58,6 @@ export function toVercelAiTools(
       execute: async (params) => {
         return registry.execute(command.id, params, {
           source: 'ai',
-          store: undefined,
         });
       },
     };
@@ -131,6 +130,5 @@ export async function executeAiToolCall(
   const commandId = toolName.replace(/_/g, '.');
   return registry.execute(commandId, params, {
     source: 'ai',
-    store: undefined,
   });
 }

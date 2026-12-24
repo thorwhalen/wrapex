@@ -75,7 +75,7 @@ export function createPaletteAdapter(
           .join(' ')
           .toLowerCase(),
         disabled: cmd.isEnabled ? !cmd.isEnabled({ getState: () => undefined, store: undefined, source }) : false,
-        perform: async () => { await registry.execute(cmd.id, {}, { source, invocation: { surface: 'palette' as const }, store: undefined }); },
+        perform: async () => { await registry.execute(cmd.id, {}, { source, invocation: { surface: 'palette' as const } }); },
       }));
     },
   };
